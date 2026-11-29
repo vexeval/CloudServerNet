@@ -6,6 +6,9 @@ import argparse
 import socket
 import threading
 import struct
+import getpass
+import secrets
+import hashlib, hmac
 
 HOST = os.environ.get("CLOUDHOST", "0.0.0.0")
 PORT = int(os.environ.get("CLOUDPORT", "3300"))
@@ -16,6 +19,7 @@ DATA_DIR = BASE_DIR / "server_dat"
 USER_FILE = BASE_DIR / "users.json"
 METRICS_FILE = BASE_DIR / "server_metrics.csv"
 BUFFER_SIZE = 1024*1024
+PBKDF2_ITERS = 310000
 
 TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".json", ".log", ".yaml", ".yml", ".cpp", ".py"}
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".ogg", ".m4a"}
@@ -32,7 +36,7 @@ def receive_exact(conn, n): #ensures the reciever reads only the bytes sent by a
             if not chunk: #empty byte found, client ended connection
                 raise ConnectionError("connection closed")
             buf.extend(chunk)
-        return bytes(buf) #full request, nothing extra or lost
+    return bytes(buf) #full request, nothing extra or lost
 
 def send_json(conn, message):
     data = json.dumps(message).encode("utf-8") #data is python dict >> json >> bytes
@@ -48,13 +52,67 @@ def receive_file(conn, dest, size):
     pass
 
 def load_users():
-    pass
+    if not USER_FILE.exists():
+        raise RuntimeError("NO USERS CONFIGURED")
+    with USER_FILE.open("r", encoding='utf-8') as file:
+        users = json.load(file)
+    if not isinstance(users, dict) or not users:
+        raise RuntimeError("User database empty or malformed. Add a user first.")
+    return users
 
 def add_user(username):
-    pass
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    users = {}
+    if USER_FILE.exists():
+        with USER_FILE.open("r", encoding="UTF-8") as file:
+            users = json.load(file)
+    if username in users:
+        raise ValueError(f"{username} exists already")
+
+    password = getpass.getpass("New password: ")
+    confirmation = getpass.getpass("Confirm password: ")
+
+    if len(password) < 10:
+        raise ValueError("password too short")
+
+    if password != confirmation:
+        raise ValueError("password doesn't match")
+
+    salt = secrets.token_bytes(16)
+    verifier = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERS)
+    users[username] = {"salt": salt.hex(), "verifier": verifier.hex()}
+    with USER_FILE.open("w", encoding="utf-8") as file:
+        json.dump(users, file, indent=2)
+    try:
+        os.chmod(USER_FILE, 600)
+    except OSError:
+        pass
+    print(f"ADDED USER {username}")
+
 
 def authenticate(conn, users):
-    pass
+    identity = receive_json(conn)
+    username = str(identity.get("username", ""))
+    entry = users.get(username)
+    nonce = secrets.token_hex(32)
+
+    if entry:
+        salt = bytes.fromhex(entry["salt"])
+        verifier = bytes.fromhex(entry["verifier"])
+    else:
+        salt = secrets.token_bytes(16)
+        verifier = secrets.token_bytes(32)
+
+    send_json(conn, {"type": "challenge", "nonce": nonce, "salt": salt.hex(), "iterations": PBKDF2_ITERS})
+    request = receive_json(conn)
+    supplied_proof = str(request.get("proof", ""))
+    expected = hmac.new(verifier, nonce.encode("ascii"), hashlib.sha256).hexdigest()
+    valid = bool(entry) and hmac.compare_digest(expected, supplied_proof)
+    if not valid:
+        send_json(conn, {"ok":False, "error": "Authentication Failed"})
+        return None
+    send_json(conn, {"ok":True})
+    return username
 
 def resolve_path(value="", allow_root=False):
     pass

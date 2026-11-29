@@ -1,6 +1,7 @@
 # client.py
 import os
 import socket
+import struct
 import threading
 from pathlib import Path
 from PySide6 import QtCore, QtWidgets
@@ -19,7 +20,7 @@ def receive_exact(conn, n): #ensures the reciever reads only the bytes sent by a
             if not chunk: #empty byte found, client ended connection
                 raise ConnectionError("connection closed")
             buf.extend(chunk)
-        return bytes(buf) #full request, nothing extra or lost
+    return bytes(buf) #full request, nothing extra or lost
 
 #mirrored from server.py
 def send_json(conn, message):
