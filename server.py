@@ -86,8 +86,42 @@ def handle_mkdir(request):
 def handle_rmdir(request):
     pass
 
+#VERY IMPORTANT: HANDLES CLIENT REQUESTS, THE BLANK IN {"action":__, ...} FROM CLIENT REQUESTS MUCH MATCH THESE NAMES
 def handle_client(conn, address, users, metrics):
-    pass
+    global active_clients #track active clients
+    with clients_lock: 
+        active_clients += 1
+
+    try:
+        conn.settimeout(60)
+        username = authenticate(conn, users)
+        if username is None:
+            return
+        while True:
+            request = receive_json(conn) #wait for request
+            action = request.get("action")
+            #massive if statement to run requested action from recieved packet from client
+            if action == "list":
+                send_json(conn, handle_directory(request))
+            elif action == "mkdir":
+                send_json(conn, handle_mkdir(request))
+            elif action == "rmdir":
+                send_json(conn, handle_rmdir(request))
+            elif action == "delete":
+                send_json(conn, handle_delete(request))
+            elif action == "upload":
+                handle_upload(conn, request)
+            elif action == "download":
+                handle_download(conn, request)
+            else:
+                send_json(conn, {"ok":False, "error":"unknown action"})
+    except (ConnectionError, socket.timeout): #client went idle or disconnected
+        pass
+    finally:
+        with clients_lock:
+            active_clients -= 1
+        conn.close()
+                
 
 
 def main():
