@@ -181,13 +181,23 @@ class MainWindow(QtWidgets.QWidget):
         pass
 
     def task_complete(self, success, message, data):
-        pass
+        self.status_label.setText(message)
+
+        if not success:
+            msgBox = QtWidgets.QMessageBox(self)
+            msgBox.setWindowTtitle("Error")
+            msgBox.setText(message)
+            msgBox.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+            msgBox.exec()
 
     def confirm_overwrite(self, path):
         pass
 
     def connect_to_server(self):
-        pass
+        try:
+            connect_authenticated(self.host_input, self.port_input, self.username_input, self.password_input)
+        except PermissionError as e:
+            task_complete(self, False, "Authentication Failed", 0)
 
     def select_local_file(self):
         pass
