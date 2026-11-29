@@ -33,8 +33,20 @@ def receive_json(conn):
         raise ValueError("message too large")
     return json.loads(receive_exact(conn, size)) #reads bytes specified by header
 
+#create connection with authentication
 def connect_authenticated(host, port, username, password):
-    pass
+    conn = socket.create_connection((host, int(port)), timeout=10) #start connection "conn"
+    try:
+        send_json(conn, {"action":"auth", "username":username, "password":password}) #send authentication "auth" request via dict command
+        reply = receive_json(conn)
+    except:
+        conn.close() #close connection if an error is returned by server
+        raise
+    if not reply.get("ok"): #close connection if authentication fails (server didn't send {"okay":true} in response)
+        conn.close()
+        raise PermissionError(reply.get("error", "Authentication Failed"))
+    conn.settimeout(60) #timeout if server isn't responding for a long while
+    return conn #returns successfully connected socket
 
 class TransferWorker(QtCore.QThread):
     completed = QtCore.Signal(bool, str, object)
