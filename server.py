@@ -5,6 +5,7 @@ import json
 import argparse
 import socket
 import threading
+import struct
 
 HOST = os.environ.get("CLOUDHOST", "0.0.0.0")
 PORT = int(os.environ.get("CLOUDPORT", "3300"))
@@ -24,11 +25,24 @@ VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
 # TODO: threading setup
 active_clients = 0
 
+def receive_exact(conn, n): #ensures the reciever reads only the bytes sent by a single request
+    buf = bytearray() #collected bytes
+    while len(buf) < n: #loop until found all bytes in request
+            chunk = conn.recv(n - len(buf))
+            if not chunk: #empty byte found, client ended connection
+                raise ConnectionError("connection closed")
+            buf.extend(chunk)
+        return bytes(buf) #full request, nothing extra or lost
+
 def send_json(conn, message):
-    pass
+    data = json.dumps(message).encode("utf-8") #data is python dict >> json >> bytes
+    conn.sendall(struct.pack(">I", len(data)) + data) #build 4-byte header for data and send whole
 
 def receive_json(conn):
-    pass
+    size = struct.unpack(">I", receive_exact(conn, 4))[0] #read header for message size
+    if size > 1024 * 1024: #double check header size
+        raise ValueError("message too large")
+    return json.loads(receive_exact(conn, size)) #reads bytes specified by header
 
 def receive_file(conn, dest, size):
     pass
