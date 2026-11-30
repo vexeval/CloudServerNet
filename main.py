@@ -76,17 +76,17 @@ def run_ai_comparison(
         f"=================================================================\n"
     )
 
-    # 1. Display to client console
+    
     print(comparison_output)
 
-    # 2. Append to report file
+   
     with open(report_file, "a", encoding="utf-8") as f:
         f.write(comparison_output)
 
 
-# Example integration inside your client menu loop
+
 if __name__ == "__main__":
-    # Simulated metrics from your most recent transfer test
+    
     last_run = {
         "file_size_mb": 250.0,
         "concurrency": 4,
