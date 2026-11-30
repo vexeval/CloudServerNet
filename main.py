@@ -3,7 +3,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-
+#json structure supposed to return
 class TransferPrediction(BaseModel):
     predicted_seconds: float = Field(
         description="Estimated file transfer duration in seconds."
@@ -19,6 +19,8 @@ def predict_transfer_time_gemini(
     protocol: str,
     network_env: str = "localhost loopback",
 ) -> TransferPrediction:
+    #auto reads api key from enviromental vari or pass directly client= genai.Client(api_key"yourkey")
+
     client = genai.Client()
 
     prompt = (
@@ -43,7 +45,7 @@ def predict_transfer_time_gemini(
         ),
     )
 
-    
+    #json response directly into pydantic model
     return TransferPrediction.model_validate_json(response.text)
 
 
@@ -54,7 +56,7 @@ def run_ai_comparison(
     measured_sec: float,
     report_file: str = "transfer_report.txt",
 ):
-    print("\nRequesting transfer time prediction from Gemini...")
+    print("Requesting transfer time prediction from Gemini")
     try:
         prediction = predict_transfer_time_gemini(file_size_mb, concurrency, protocol)
     except Exception as e:
@@ -65,15 +67,15 @@ def run_ai_comparison(
     diff_sec = pred_sec - measured_sec
     pct_error = (abs(diff_sec) / measured_sec * 100) if measured_sec > 0 else 0.0
 
-    
+    #formal output
     comparison_output = (
-        f"\n================ AI Transfer Prediction Analysis ================\n"
+        f"\n AI Transfer Prediction Analysis \n"
         f"Test Parameters : {file_size_mb} MB | Concurrency: {concurrency} | Protocol: {protocol}\n"
         f"Measured Time   : {measured_sec:.4f} s\n"
         f"Gemini Estimate : {pred_sec:.4f} s\n"
         f"Variance        : {diff_sec:+.4f} s ({pct_error:.1f}% error)\n"
         f"AI Reasoning    : {prediction.reasoning}\n"
-        f"=================================================================\n"
+        
     )
 
     
@@ -84,9 +86,9 @@ def run_ai_comparison(
         f.write(comparison_output)
 
 
-
+#intergration inside client menu loop
 if __name__ == "__main__":
-    
+    #simulated metrics
     last_run = {
         "file_size_mb": 250.0,
         "concurrency": 4,
@@ -95,7 +97,7 @@ if __name__ == "__main__":
     }
 
     while True:
-        print("\n--- File Transfer Client Menu ---")
+        print("--- File Transfer Client Menu ---")
         print("1. Run File Transfer")
         print("2. Predict & Compare Transfer Time with Gemini AI")
         print("3. Exit")
