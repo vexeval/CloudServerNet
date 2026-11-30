@@ -219,10 +219,18 @@ class MainWindow(QtWidgets.QWidget):
         pass
 
     def create_folder(self):
-        pass
+        dirName, ok = QtWidgetsQInputDialog.getText(self, "Create New Folder", "Enter Folder Name:")
+        if ok and dirName.strip():
+            send_json(self.conn, {"action":"mkdir", "name":dirName})
 
     def delete_folder(self):
-        pass
+        dirName, ok = QtWidgetsQInputDialog.getText(self, "Delete Folder", "Enter Folder Name:")
+        if ok and dirName.strip():
+            reply = QtWidgets.QMessageBox.question(self, "Folder Deletion", f"Are you sure you want to delete the '{dirName}' folder?",
+                                                   QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                                                   QtWidgets.QMessageBox.StandardButton.No)
+            if reply == QtWidgets.QMessageBox.StandardButton.Yes:
+                send_json(self.conn, {"action":"mkdir", "name":dirName})
 
     def go_up(self):
         pass
