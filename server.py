@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import json
 import argparse
 import socket
@@ -26,7 +26,9 @@ AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".ogg", ".m4a"}
 IMAGE_EXTENSIONS = {".png", ".jpeg", ".jpg", ".webp"}
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
 
-# TODO: threading setup
+active_lock = threading.Lock()
+active_paths = set()
+client_count_lock = threading.Lock()
 active_clients = 0
 
 def receive_exact(conn, n): #ensures the reciever reads only the bytes sent by a single request
@@ -49,7 +51,14 @@ def receive_json(conn):
     return json.loads(receive_exact(conn, size)) #reads bytes specified by header
 
 def receive_file(conn, dest, size):
-    pass
+    remaining = size
+    with dest.open("wb") as output:
+        while remaining:
+            chunk = conn.recv(min(BUFFER_SIZE, remaining))
+            if not chunk:
+                raise ConnectionError("Upload ended before all file data arrived")
+            output.write(chunk)
+            remaining -= len(chunk)
 
 def load_users():
     if not USER_FILE.exists():
@@ -115,7 +124,18 @@ def authenticate(conn, users):
     return username
 
 def resolve_path(value="", allow_root=False):
-    pass
+    raw = str(value or "").replace("\\", "/").strip()
+    if raw.startswith("/") or PureWindowsPath(raw).drive:
+        raise ValueError("Use a path relative to the server storage dir")
+    possibility = (STORAGE_DIR / raw).resolve()
+    root = STORAGE_DIR.resolve()
+    try:
+        possibility.relative_to(root)
+    except ValueError as ve:
+        raise ValueError("Path outside storage dir") from ve
+    if possibility == root and not allow_root:
+        raise ValueError("The storage root can't be used for this")
+    return possibility
 
 def reserve_auto_path(folder, original_name):
     pass
