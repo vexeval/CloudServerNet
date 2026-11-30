@@ -43,7 +43,7 @@ def predict_transfer_time_gemini(
         ),
     )
 
-    # Parse the guaranteed JSON response directly into our Pydantic model
+    
     return TransferPrediction.model_validate_json(response.text)
 
 
