@@ -213,7 +213,13 @@ class MainWindow(QtWidgets.QWidget):
         pass
 
     def delete_file(self):
-        pass
+        fileName, ok = QtWidgetsQInputDialog.getText(self, "Delete File", "Enter File Name:")
+        if ok and fileName.strip():
+            reply = QtWidgets.QMessageBox.question(self, "File Deletion", f"Are you sure you want to delete the '{dirName}' file?",
+                                                   QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                                                   QtWidgets.QMessageBox.StandardButton.No)
+            if reply == QtWidgets.QMessageBox.StandardButton.Yes:
+                send_json(self.conn, {"action":"delete", "name":fileName})
 
     def list_directory(self):
         pass
@@ -230,7 +236,7 @@ class MainWindow(QtWidgets.QWidget):
                                                    QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
                                                    QtWidgets.QMessageBox.StandardButton.No)
             if reply == QtWidgets.QMessageBox.StandardButton.Yes:
-                send_json(self.conn, {"action":"mkdir", "name":dirName})
+                send_json(self.conn, {"action":"rmdir", "name":dirName})
 
     def go_up(self):
         pass
