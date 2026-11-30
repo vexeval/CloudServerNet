@@ -88,7 +88,7 @@ class MainWindow(QtWidgets.QWidget):
         super().__init__()
         self.setWindowTitle("Cloud Transfer Client")
         self.resize(720, 620)
-        self.worker = None
+        self.comm = None
         self.selected_local_file = ""
         self.connected = False
 
@@ -179,7 +179,7 @@ class MainWindow(QtWidgets.QWidget):
     def start_task(self, action, values=None):
         pass
 
-    QtCore.Slot()
+    @QtCore.Slot()
     def task_finished(self):
         pass
 
@@ -191,7 +191,7 @@ class MainWindow(QtWidgets.QWidget):
 
         if not success:
             msgBox = QtWidgets.QMessageBox(self)
-            msgBox.setWindowTtitle("Error")
+            msgBox.setWindowTitle("Error")
             msgBox.setText(message)
             msgBox.setIcon(QtWidgets.QMessageBox.Icon.Warning)
             msgBox.exec()
@@ -201,7 +201,7 @@ class MainWindow(QtWidgets.QWidget):
 
     def connect_to_server(self):
         try:
-            connect_authenticated(self.host_input, self.port_input, self.username_input, self.password_input)
+            self.comm = connect_authenticated(self.host_input.text(), self.port_input.text(), self.username_input.text(), self.password_input.text())
         except PermissionError as e:
             task_complete(self, False, "Authentication Failed", 0)
 
@@ -218,9 +218,9 @@ class MainWindow(QtWidgets.QWidget):
         pass
 
     def delete_file(self):
-        fileName, ok = QtWidgetsQInputDialog.getText(self, "Delete File", "Enter File Name:")
+        fileName, ok = QtWidgets.QInputDialog.getText(self, "Delete File", "Enter File Name:")
         if ok and fileName.strip():
-            reply = QtWidgets.QMessageBox.question(self, "File Deletion", f"Are you sure you want to delete the '{dirName}' file?",
+            reply = QtWidgets.QMessageBox.question(self, "File Deletion", f"Are you sure you want to delete the '{fileName}' file?",
                                                    QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
                                                    QtWidgets.QMessageBox.StandardButton.No)
             if reply == QtWidgets.QMessageBox.StandardButton.Yes:
@@ -230,12 +230,12 @@ class MainWindow(QtWidgets.QWidget):
         pass
 
     def create_folder(self):
-        dirName, ok = QtWidgetsQInputDialog.getText(self, "Create New Folder", "Enter Folder Name:")
+        dirName, ok = QtWidgets.QInputDialog.getText(self, "Create New Folder", "Enter Folder Name:")
         if ok and dirName.strip():
             send_json(self.conn, {"action":"mkdir", "name":dirName})
 
     def delete_folder(self):
-        dirName, ok = QtWidgetsQInputDialog.getText(self, "Delete Folder", "Enter Folder Name:")
+        dirName, ok = QtWidgets.QInputDialog.getText(self, "Delete Folder", "Enter Folder Name:")
         if ok and dirName.strip():
             reply = QtWidgets.QMessageBox.question(self, "Folder Deletion", f"Are you sure you want to delete the '{dirName}' folder?",
                                                    QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
