@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtWidgets
 # python -m pip install PySide6
 import json
+import hashlib, hmac
 
 BUFFER_SIZE = 1024*1024
 DEFAULT_PORT = "3300"
@@ -38,9 +39,13 @@ def receive_json(conn):
 def connect_authenticated(host, port, username, password):
     conn = socket.create_connection((host, int(port)), timeout=10) #start connection "conn"
     try:
-        send_json(conn, {"action":"auth", "username":username, "password":password}) #send authentication "auth" request via dict command
-        reply = receive_json(conn)
-    except:
+        send_json(conn, {"username":username) #start auth
+        chal = receive_json(conn) #get challenge
+        verifier = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(chal["salt"]), chal["iterations"])
+        proof = hmac.new(verifier, chal["nonce"].encode("ascii"), hashlib.sha256).hexdigest()
+        send_json(conn, {"proof": proof}) #send answer back
+        reply = receive_json(conn) #reveive confirmation of successful auth
+    except Exception:
         conn.close() #close connection if an error is returned by server
         raise
     if not reply.get("ok"): #close connection if authentication fails (server didn't send {"okay":true} in response)
