@@ -132,7 +132,7 @@ def authenticate(conn, users):
         salt = secrets.token_bytes(16)
         verifier = secrets.token_bytes(32)
 
-    send_json(conn, {"type": "challenge", "nonce": nonce, "salt": salt.hex(), "iterations": PBKDF2_ITERS})
+    send_json(conn, {"type": "auth_challenge", "nonce": nonce, "salt": salt.hex(), "iterations": PBKDF2_ITERS})
     proof_msg = receive_json(conn)
     supplied_proof = str(proof_msg.get("proof", ""))
     expected = hmac.new(verifier, nonce.encode("ascii"), hashlib.sha256).hexdigest()
