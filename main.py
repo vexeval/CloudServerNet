@@ -4,7 +4,6 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 
-# Define the exact JSON structure Gemini must return
 class TransferPrediction(BaseModel):
     predicted_seconds: float = Field(
         description="Estimated file transfer duration in seconds."
@@ -20,8 +19,6 @@ def predict_transfer_time_gemini(
     protocol: str,
     network_env: str = "localhost loopback",
 ) -> TransferPrediction:
-    # Automatically reads GEMINI_API_KEY from environment variables
-    # Or pass directly: client = genai.Client(api_key="YOUR_KEY")
     client = genai.Client()
 
     prompt = (
@@ -68,7 +65,7 @@ def run_ai_comparison(
     diff_sec = pred_sec - measured_sec
     pct_error = (abs(diff_sec) / measured_sec * 100) if measured_sec > 0 else 0.0
 
-    # Format output for both Client Display and Report File
+    
     comparison_output = (
         f"\n================ AI Transfer Prediction Analysis ================\n"
         f"Test Parameters : {file_size_mb} MB | Concurrency: {concurrency} | Protocol: {protocol}\n"
