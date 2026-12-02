@@ -513,7 +513,7 @@ class MainWindow(QtWidgets.QWidget):
             if "/" in name or name in {".", ".."}:
                 self.task_complete(False, "Enter a single folder name", {"action": "mkdir"})
                 return
-            path = f"{self.current_remote_dir}/{name}" if self.current_remote_dir else name
+            path = PurePosixPath(self.current_remote_dir, name).as_posix()
             self.start_task("mkdir", {"path": path})
 
     def delete_folder(self):
@@ -547,9 +547,7 @@ class MainWindow(QtWidgets.QWidget):
         entry = item.data(QtCore.Qt.ItemDataRole.UserRole)
         if entry and entry.get("type") == "file":
             name = entry["name"]
-            self.remote_file_input.setText(
-                f"{self.current_remote_dir}/{name}" if self.current_remote_dir else name
-            )
+            self.remote_file_input.setText(PurePosixPath(self.current_remote_dir, name).as_posix())
         else:
             self.remote_file_input.clear()
 
@@ -559,9 +557,7 @@ class MainWindow(QtWidgets.QWidget):
             return
         if entry.get("type") == "dir":
             name = entry["name"]
-            self.current_remote_dir = (
-                f"{self.current_remote_dir}/{name}" if self.current_remote_dir else name
-            )
+            self.current_remote_dir = PurePosixPath(self.current_remote_dir, name).as_posix()
             self.list_directory()
         else:
             self.select_list_item(item)
