@@ -86,7 +86,7 @@ class TransferWorker(QtCore.QThread):
     @QtCore.Slot(bool)
     def set_overwrite_decision(self, decision):
         self._overwrite_decision = bool(decision)
-        self._overwrite_decision.set()
+        self._overwrite_event.set()
 
     def ask_overwrite(self, path):
         self._overwrite_decision = False
@@ -550,6 +550,8 @@ class MainWindow(QtWidgets.QWidget):
             self.remote_file_input.setText(
                 f"{self.current_remote_dir}/{name}" if self.current_remote_dir else name
             )
+        else:
+            self.remote_file_input.clear()
 
     def open_list_item(self, item):
         entry = item.data(QtCore.Qt.ItemDataRole.UserRole)

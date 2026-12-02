@@ -321,7 +321,7 @@ def handle_delete(request):
         path.unlink()
     finally:
         release_path(key)
-    return 0, "ok"
+    return {"path": path.relative_to(STORAGE_DIR).as_posix()}
 
 def handle_directory(request):
     folder = resolve_path(request.get("path", ""), allow_root=True)
@@ -339,10 +339,18 @@ def handle_directory(request):
     return items
 
 def handle_mkdir(request):
-    pass
+    path = resolve_path(request.get("path", ""))
+    path.mkdir()
+    return {"path": path.relative_to(STORAGE_DIR).as_posix()}
 
 def handle_rmdir(request):
-    pass
+    path = resolve_path(request.get("path", ""))
+    if not path.is_dir():
+        raise FileNotFoundError("Folder doesn't exist")
+    if any (path.iterdir()):
+        raise OSError("Folder must be empty first")
+    path.rmdir()
+    return {"path": path.relative_to(STORAGE_DIR).as_posix()}
 
 #VERY IMPORTANT: HANDLES CLIENT REQUESTS, THE BLANK IN {"action":__, ...} FROM CLIENT REQUESTS MUCH MATCH THESE NAMES
 def handle_client(conn, address, users):
@@ -369,13 +377,13 @@ def handle_client(conn, address, users):
                 #massive if statement to run requested action from recieved packet from client
                 if action == "list":
                     items = handle_directory(request)
-                    send_json(conn, {"items": items})
+                    send_success(conn, {"items": items})
                 elif action == "mkdir":
-                    send_json(conn, handle_mkdir(request))
+                    send_success(conn, handle_mkdir(request))
                 elif action == "rmdir":
-                    send_json(conn, handle_rmdir(request))
+                    send_success(conn, handle_rmdir(request))
                 elif action == "delete":
-                    send_json(conn, handle_delete(request))
+                    send_success(conn, handle_delete(request))
                 elif action == "upload":
                     file_size, transfer_time, status = handle_upload(conn, request)
                 elif action == "download":
@@ -412,8 +420,6 @@ def main():
 
     STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     users = load_users()
-    # TODO: load metrics w/ library
-    # metrics = ''
     
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
