@@ -21,7 +21,7 @@ def predict_transfer_time_gemini(
 ) -> TransferPrediction:
     #auto reads api key from enviromental vari or pass directly client= genai.Client(api_key"yourkey")
 
-    client = genai.Client()
+    client = genai.Client(api_key="")
 
     prompt = (
         f"Predict the file transfer duration in seconds given these parameters:\n"
@@ -32,7 +32,7 @@ def predict_transfer_time_gemini(
     )
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=(
